@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-rexx",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Rexx language support for CodeMirror",
   "repository": {
     "type": "git",
