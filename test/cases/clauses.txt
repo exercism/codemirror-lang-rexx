@@ -1,0 +1,88 @@
+# Assignments
+
+total = 0
+total += 1 ; text ||= 'a'
+sums.i.j //= 2
+empty =
+
+==>
+
+Program(Assignment(VariableDefinition,AssignOp,Number),Assignment(VariableDefinition,AssignOp,Number),Assignment(VariableDefinition,AssignOp,String),Assignment(VariableDefinition,AssignOp,Number),Assignment(VariableDefinition,AssignOp))
+
+# Keywords used as variables
+
+say = 1
+if = say
+end = if + to
+
+==>
+
+Program(Assignment(VariableDefinition,AssignOp,Number),Assignment(VariableDefinition,AssignOp,VariableName),Assignment(VariableDefinition,AssignOp,BinaryExpression(VariableName,ArithOp,VariableName)))
+
+# A command for the operating system
+
+'ls -l' folder
+list(folder)
+
+==>
+
+Program(Command(BinaryExpression(String,VariableName)),Command(CallExpression(FunctionName,ArgList("(",VariableName,")"))))
+
+# Semicolons and empty clauses
+
+; say 1 ;; say 2 ;
+
+nop
+
+==>
+
+Program(SayInstruction(say,Number),SayInstruction(say,Number),NopInstruction(nop))
+
+# A comma that continues the clause
+
+say a , -- first
+  b , /* second */
+  c
+say f(1,,
+  2, ,
+  3)
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(VariableName,Continuation,LineComment,VariableName),Continuation,BlockComment,VariableName)),SayInstruction(say,CallExpression(FunctionName,ArgList("(",Number,",",Continuation,Number,",",Continuation,Number,")"))))
+
+# Comments
+
+#!/usr/bin/rexx
+/* outer /* inner */ still outer */
+say 1 -- to the end
+say a/* b */b
+
+==>
+
+Program(Shebang,BlockComment,SayInstruction(say,Number),LineComment,SayInstruction(say,BinaryExpression(VariableName,BlockComment,VariableName)))
+
+# Instructions with a value
+
+say
+say 'a' b
+exit 1
+push a
+queue b
+options 'x'
+interpret 'say' a
+return (a + b)
+
+==>
+
+Program(SayInstruction(say),SayInstruction(say,BinaryExpression(String,VariableName)),ExitInstruction(exit,Number),PushInstruction(push,VariableName),QueueInstruction(queue,VariableName),OptionsInstruction(options,String),InterpretInstruction(interpret,BinaryExpression(String,VariableName)),ReturnInstruction(return,ParenthesizedExpression("(",BinaryExpression(VariableName,ArithOp,VariableName),")")))
+
+# DROP, UPPER and NOP
+
+drop a b. (c)
+upper a b.1
+nop
+
+==>
+
+Program(DropInstruction(drop,VariableName,VariableName,"(",VariableName,")"),UpperInstruction(upper,VariableName,VariableName),NopInstruction(nop))

@@ -1,0 +1,44 @@
+# NUMERIC
+
+numeric digits 20
+numeric digits
+numeric fuzz a + 1
+numeric form engineering
+numeric form value a
+
+==>
+
+Program(NumericInstruction(numeric,digits,Number),NumericInstruction(numeric,digits),NumericInstruction(numeric,fuzz,BinaryExpression(VariableName,ArithOp,Number)),NumericInstruction(numeric,form,engineering),NumericInstruction(numeric,form,value,VariableName))
+
+# TRACE
+
+trace ?r
+trace off
+trace -5
+trace value a
+trace
+
+==>
+
+Program(TraceInstruction(trace,TraceSetting),TraceInstruction(trace,TraceSetting),TraceInstruction(trace,ArithOp,Number),TraceInstruction(trace,value,VariableName),TraceInstruction(trace))
+
+# ADDRESS
+
+address
+address system
+address system 'ls' a
+address value a
+address 'PATH' 'ls'
+
+==>
+
+Program(AddressInstruction(address),AddressInstruction(address,EnvironmentName),AddressInstruction(address,EnvironmentName,BinaryExpression(String,VariableName)),AddressInstruction(address,value,VariableName),AddressInstruction(address,String,String))
+
+# ADDRESS with redirections
+
+address system 'sort' with input stem in. output append stem out. error normal
+address system 'ls' with output fifo ''
+
+==>
+
+Program(AddressInstruction(address,EnvironmentName,String,Redirection(with,input,stem,VariableName,output,append,stem,VariableDefinition,error,normal)),AddressInstruction(address,EnvironmentName,String,Redirection(with,output,fifo,String)))

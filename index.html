@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rexx playground</title>
+  </head>
+  <body>
+    <div id="editor"></div>
+    <script type="module">
+            import { EditorView, basicSetup } from "codemirror";
+            import { rexx } from "./src/index.ts";
+
+            const doc = `/* Says which years are leap years */
+say 'Checking' WORDS('1900 2000 2024') 'years'
+
+do i = 1 to 3
+  year = WORD('1900 2000 2024', i)
+  if IsLeapYear(year) then
+    say year 'is a leap year'
+  else
+    say year 'is a common year'
+end
+exit 0
+
+IsLeapYear : procedure
+  parse arg year
+return year // 400 == 0 | year // 4 == 0 & year // 100 \\== 0
+`
+
+            new EditorView({
+              doc: doc,
+              extensions: [basicSetup, rexx()],
+              parent: document.querySelector("#editor"),
+            });
+    </script>
+  </body>
+</html>

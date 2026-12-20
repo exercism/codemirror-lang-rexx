@@ -1,0 +1,94 @@
+# Operator precedence
+
+x = -2 ** 2 + 3 * 4 || a = b & \c | d
+
+==>
+
+Program(Assignment(VariableDefinition,AssignOp,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(UnaryExpression(ArithOp,Number),ArithOp,Number),ArithOp,BinaryExpression(Number,ArithOp,Number)),ConcatOp,VariableName),CompareOp,VariableName),LogicOp,UnaryExpression(NotOp,VariableName)),LogicOp,VariableName)))
+
+# Values joined by a space or by nothing
+
+say a b'c'(d) f(1)'x'
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(VariableName,VariableName),CallExpression(String,ArgList("(",VariableName,")"))),CallExpression(FunctionName,ArgList("(",Number,")"))),String)))
+
+# Subtraction and joined values
+
+say a -1 b - 2
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(VariableName,ArithOp,Number),BinaryExpression(VariableName,ArithOp,Number))))
+
+# A function call has no space before its bracket
+
+say f(1) f (1) 'SUBSTR'(a,, 2)
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(BinaryExpression(CallExpression(FunctionName,ArgList("(",Number,")")),VariableName),ParenthesizedExpression("(",Number,")")),CallExpression(String,ArgList("(",VariableName,",",",",Number,")")))))
+
+# Comparison operators
+
+say a \= b
+say a \ == b
+say a ^= b
+say a ~> b
+say a >< b
+say a <<= b
+say a ¬= b
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)),SayInstruction(say,BinaryExpression(VariableName,CompareOp,VariableName)))
+
+# Logical operators
+
+say a && b & c | d
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(VariableName,LogicOp,BinaryExpression(VariableName,LogicOp,VariableName)),LogicOp,VariableName)))
+
+# Numbers
+
+say 1 1.5 .5 1.5E+3 2e10 1E-5
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(Number,Number),Number),Number),Number),Number)))
+
+# Strings
+
+say 'it''s' "a ""b"" c" "0A 0D"x '1010'B 'a'xy ''
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(String,String),HexString),BinaryString),String),VariableName),String)))
+
+# Symbols that can never be variables
+
+say 1st .mine .RC
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(ConstantSymbol,ConstantSymbol),SpecialVariable)))
+
+# Compound variables
+
+say grid.row.1 sums. @a#1 who?
+
+==>
+
+Program(SayInstruction(say,BinaryExpression(BinaryExpression(BinaryExpression(VariableName,VariableName),VariableName),VariableName)))
+
+# An unclosed string ends with its line
+
+say 'abc
+say 1
+
+==>
+
+Program(SayInstruction(say,String),SayInstruction(say,Number))

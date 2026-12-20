@@ -1,0 +1,126 @@
+# IF on one line
+
+if a > 1 then say 1
+if a then say 1 ; else say 2
+
+==>
+
+Program(IfInstruction(if,BinaryExpression(VariableName,CompareOp,Number),then,SayInstruction(say,Number)),IfInstruction(if,VariableName,then,SayInstruction(say,Number),else,SayInstruction(say,Number)))
+
+# Separators around THEN and ELSE
+
+if a then ; return 1
+if a ; then return 1
+if a
+then
+
+  say 1
+
+/* why */
+else
+  say 2
+
+==>
+
+Program(IfInstruction(if,VariableName,then,ReturnInstruction(return,Number)),IfInstruction(if,VariableName,then,ReturnInstruction(return,Number)),IfInstruction(if,VariableName,then,SayInstruction(say,Number),BlockComment,else,SayInstruction(say,Number)))
+
+# ELSE belongs to the nearest IF
+
+if a then if b then c = 1 ; else c = 2 ; else c = 3
+
+==>
+
+Program(IfInstruction(if,VariableName,then,IfInstruction(if,VariableName,then,Assignment(VariableDefinition,AssignOp,Number),else,Assignment(VariableDefinition,AssignOp,Number)),else,Assignment(VariableDefinition,AssignOp,Number)))
+
+# IF with blocks
+
+if a then do
+  nop
+end
+else if b then do ; nop ; end
+else do
+end
+
+==>
+
+Program(IfInstruction(if,VariableName,then,DoBlock(do,NopInstruction(nop),end),else,IfInstruction(if,VariableName,then,DoBlock(do,NopInstruction(nop),end),else,DoBlock(do,end))))
+
+# Loops
+
+do 5 ; end
+do forever ; leave ; end
+do while a < 1 ; end
+do until(a) ; iterate ; end
+
+==>
+
+Program(DoBlock(do,Number,end),DoBlock(do,forever,LeaveInstruction(leave),end),DoBlock(do,while,BinaryExpression(VariableName,CompareOp,Number),end),DoBlock(do,until,ParenthesizedExpression("(",VariableName,")"),IterateInstruction(iterate),end))
+
+# Counting loops
+
+do i = 1 to n by 2 for 3 while a
+  leave i
+end i
+do to = 1 to to ; end
+
+==>
+
+Program(DoBlock(do,VariableDefinition,AssignOp,Number,to,VariableName,by,Number,for,Number,while,VariableName,LeaveInstruction(leave,VariableName),end,VariableName),DoBlock(do,VariableDefinition,AssignOp,Number,to,VariableName,end))
+
+# SELECT
+
+select
+  when a then b = 1
+  when c
+    then do
+      nop
+    end
+  otherwise
+    say 1
+    say 2
+end
+
+==>
+
+Program(SelectBlock(select,WhenClause(when,VariableName,then,Assignment(VariableDefinition,AssignOp,Number)),WhenClause(when,VariableName,then,DoBlock(do,NopInstruction(nop),end)),OtherwiseClause(otherwise,SayInstruction(say,Number),SayInstruction(say,Number)),end))
+
+# SELECT without OTHERWISE
+
+select ; when a then nop ; end
+
+==>
+
+Program(SelectBlock(select,WhenClause(when,VariableName,then,NopInstruction(nop)),end))
+
+# A label inside a block
+
+do
+  again:
+  nop
+end
+
+==>
+
+Program(DoBlock(do,Label(LabelDefinition,":"),NopInstruction(nop),end))
+
+# An IF with no THEN yet
+
+if a > 1
+say b
+
+==>
+
+Program(IfInstruction(if,BinaryExpression(VariableName,CompareOp,Number),⚠),SayInstruction(say,VariableName))
+
+# A block with no END yet
+
+Foo : procedure
+  do i = 1 to 3
+    say i
+
+Bar : procedure
+return 1
+
+==>
+
+Program(Routine(Label(LabelDefinition,":"),ProcedureInstruction(procedure),DoBlock(do,VariableDefinition,AssignOp,Number,to,Number,SayInstruction(say,VariableName),⚠),⚠),Routine(Label(LabelDefinition,":"),ProcedureInstruction(procedure),ReturnInstruction(return,Number)))

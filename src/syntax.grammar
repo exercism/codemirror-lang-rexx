@@ -1,0 +1,376 @@
+// A Lezer grammar for Rexx, as Regina Rexx reads it.
+//
+// Rexx has no reserved words. A word is a keyword only where the clause allows
+// one, so `to` is a keyword in `do i = 1 to 5` and a variable in `say to`.
+// src/tokens.ts decides what each word is, from the clause around it.
+
+@precedence {
+  unary @left,
+  power @left,
+  times @left,
+  plus @left,
+  concat @left,
+  compare @left,
+  and @left,
+  or @left,
+  else @right
+}
+
+@context trackContinuation from "./tokens"
+
+@top Program { Shebang? item* Routine* }
+
+// A routine runs from its label to the next label outside a block.
+Routine { Label item* }
+
+Label { (LabelDefinition | routineLabel) ":" }
+
+item { separator | instruction clauseEnd }
+
+// A label inside a block doesn't start a routine.
+blockItem { item | BlockLabel }
+
+BlockLabel[@name=Label] { LabelDefinition ":" }
+
+clauseEnd { separator | endOfFile }
+
+instruction {
+  Assignment |
+  DoBlock |
+  IfInstruction |
+  SelectBlock |
+  ParseInstruction |
+  ArgInstruction |
+  PullInstruction |
+  CallInstruction |
+  SignalInstruction |
+  ProcedureInstruction |
+  ReturnInstruction |
+  ExitInstruction |
+  SayInstruction |
+  PushInstruction |
+  QueueInstruction |
+  InterpretInstruction |
+  OptionsInstruction |
+  DropInstruction |
+  UpperInstruction |
+  IterateInstruction |
+  LeaveInstruction |
+  NopInstruction |
+  NumericInstruction |
+  TraceInstruction |
+  AddressInstruction |
+  Command
+}
+
+Assignment { assignTarget AssignOp expression? }
+
+// A clause that isn't an instruction is sent to the operating system.
+Command { expression }
+
+DoBlock {
+  kwDo doSpec? separator blockItem* kwEnd VariableName?
+}
+
+doSpec {
+  repetitor condition? | condition
+}
+
+repetitor {
+  controlVariable equals expression (kwTo expression | kwBy expression | kwFor expression)* |
+  kwForever |
+  expression
+}
+
+condition { kwWhile expression | kwUntil expression }
+
+// `thenSeparator` and `elseSeparator` are line ends and semicolons that have
+// THEN or ELSE after them, as in `if a then say b ; else say c`.
+IfInstruction {
+  kwIf expression thenBranch (!else elseSeparator+ kwElse separator* instruction)?
+}
+
+thenBranch { thenSeparator* kwThen separator* instruction }
+
+SelectBlock {
+  kwSelect separator+ (WhenClause separator+)* OtherwiseClause? kwEnd
+}
+
+WhenClause { kwWhen expression thenBranch }
+
+OtherwiseClause { kwOtherwise blockItem* }
+
+ParseInstruction {
+  kwParse (kwParseUpper | kwLower | kwCaseless)* parseSource templates
+}
+
+parseSource {
+  kwParseArg | kwLinein | kwParsePull | kwSource | kwVersion |
+  kwVar VariableName |
+  kwValue expression? kwWith
+}
+
+ArgInstruction { kwArg templates }
+
+PullInstruction { kwPull templates }
+
+templates { Template? ("," Template?)* }
+
+Template { templatePart+ }
+
+templatePart {
+  templateVariable |
+  Placeholder |
+  string |
+  PositionPattern |
+  VariablePattern
+}
+
+PositionPattern {
+  Number |
+  (addOp | equals) (Number | "(" VariableName ")")
+}
+
+VariablePattern { "(" VariableName ")" }
+
+CallInstruction {
+  kwCall (conditionTrap | (LabelName | string | ParenthesizedExpression) arguments)
+}
+
+conditionTrap { (kwOn | kwOff) ConditionName (kwName (LabelName | string))? }
+
+SignalInstruction {
+  kwSignal (conditionTrap | kwValue expression | LabelName | string | ParenthesizedExpression)
+}
+
+ProcedureInstruction { kwProcedure ExposeList? }
+
+ExposeList { kwExpose variableReference* }
+
+variableReference { VariableName | "(" VariableName ")" }
+
+ReturnInstruction { kwReturn expression? }
+ExitInstruction { kwExit expression? }
+SayInstruction { kwSay expression? }
+PushInstruction { kwPush expression? }
+QueueInstruction { kwQueue expression? }
+InterpretInstruction { kwInterpret expression }
+OptionsInstruction { kwOptions expression }
+DropInstruction { kwDrop variableReference+ }
+UpperInstruction { kwUpper variableReference+ }
+IterateInstruction { kwIterate VariableName? }
+LeaveInstruction { kwLeave VariableName? }
+NopInstruction { kwNop }
+
+NumericInstruction {
+  kwNumeric (
+    kwDigits expression? |
+    kwFuzz expression? |
+    kwForm (kwScientific | kwEngineering | kwValue expression | ParenthesizedExpression)?
+  )
+}
+
+TraceInstruction {
+  kwTrace (kwValue expression | TraceSetting | string | addOp? Number | ParenthesizedExpression)?
+}
+
+AddressInstruction {
+  kwAddress (
+    kwValue expression |
+    ParenthesizedExpression |
+    (EnvironmentName | string) expression?
+  )? Redirection?
+}
+
+Redirection { kwWith redirect+ }
+
+redirect {
+  kwInput (kwNormal | kwNoeof? redirectKind (VariableName | string)) |
+  (kwOutput | kwError) (kwNormal | (kwAppend | kwReplace)? redirectKind (templateVariable | string))
+}
+
+redirectKind { kwStream | kwStem | kwLifo | kwFifo }
+
+expression {
+  VariableName |
+  Number |
+  ConstantSymbol |
+  SpecialVariable |
+  string |
+  ParenthesizedExpression |
+  CallExpression |
+  UnaryExpression |
+  BinaryExpression
+}
+
+ParenthesizedExpression { "(" expression ")" }
+
+CallExpression { (FunctionName | functionString) ArgList }
+
+ArgList { "(" arguments ")" }
+
+arguments { expression? ("," expression?)* }
+
+UnaryExpression { (addOp | NotOp) !unary expression }
+
+// Two values with only a space between them, or nothing, are joined.
+// src/tokens.ts puts an empty `implicitConcat` token between them.
+BinaryExpression {
+  expression !power powerOp expression |
+  expression !times timesOp expression |
+  expression !plus addOp expression |
+  expression !concat (ConcatOp | implicitConcat) expression |
+  expression !compare CompareOp expression |
+  expression !and andOp expression |
+  expression !or orOp expression
+}
+
+string { String | HexString | BinaryString }
+
+@external tokens comments from "./tokens" {
+  BlockComment,
+  LineComment,
+  Continuation,
+  continuedLineEnd
+}
+
+@external tokens separators from "./tokens" {
+  separator,
+  thenSeparator,
+  elseSeparator,
+  endOfFile
+}
+
+@external tokens strings from "./tokens" {
+  String,
+  HexString,
+  BinaryString,
+  functionString[@name=String]
+}
+
+@external tokens words from "./tokens" {
+  Shebang,
+  implicitConcat,
+
+  assignTarget[@name=VariableDefinition],
+  controlVariable[@name=VariableDefinition],
+  templateVariable[@name=VariableDefinition],
+  LabelDefinition,
+  routineLabel[@name=LabelDefinition],
+  VariableName,
+  FunctionName,
+  LabelName,
+  ConditionName,
+  EnvironmentName,
+  TraceSetting,
+  SpecialVariable,
+  ConstantSymbol,
+  Number,
+  Placeholder,
+
+  kwAddress[@name=address],
+  kwArg[@name=arg],
+  kwCall[@name=call],
+  kwDo[@name=do],
+  kwDrop[@name=drop],
+  kwElse[@name=else],
+  kwEnd[@name=end],
+  kwExit[@name=exit],
+  kwIf[@name=if],
+  kwInterpret[@name=interpret],
+  kwIterate[@name=iterate],
+  kwLeave[@name=leave],
+  kwNop[@name=nop],
+  kwNumeric[@name=numeric],
+  kwOptions[@name=options],
+  kwOtherwise[@name=otherwise],
+  kwParse[@name=parse],
+  kwProcedure[@name=procedure],
+  kwPull[@name=pull],
+  kwPush[@name=push],
+  kwQueue[@name=queue],
+  kwReturn[@name=return],
+  kwSay[@name=say],
+  kwSelect[@name=select],
+  kwSignal[@name=signal],
+  kwThen[@name=then],
+  kwTrace[@name=trace],
+  kwUpper[@name=upper],
+  kwWhen[@name=when],
+
+  kwAppend[@name=append],
+  kwBy[@name=by],
+  kwCaseless[@name=caseless],
+  kwDigits[@name=digits],
+  kwEngineering[@name=engineering],
+  kwError[@name=error],
+  kwExpose[@name=expose],
+  kwFifo[@name=fifo],
+  kwFor[@name=for],
+  kwForever[@name=forever],
+  kwForm[@name=form],
+  kwFuzz[@name=fuzz],
+  kwInput[@name=input],
+  kwLifo[@name=lifo],
+  kwLinein[@name=linein],
+  kwLower[@name=lower],
+  kwName[@name=name],
+  kwNoeof[@name=noeof],
+  kwNormal[@name=normal],
+  kwOff[@name=off],
+  kwOn[@name=on],
+  kwOutput[@name=output],
+  kwParseArg[@name=arg],
+  kwParsePull[@name=pull],
+  kwParseUpper[@name=upper],
+  kwReplace[@name=replace],
+  kwScientific[@name=scientific],
+  kwSource[@name=source],
+  kwStem[@name=stem],
+  kwStream[@name=stream],
+  kwTo[@name=to],
+  kwUntil[@name=until],
+  kwValue[@name=value],
+  kwVar[@name=var],
+  kwVersion[@name=version],
+  kwWhile[@name=while],
+  kwWith[@name=with]
+}
+
+@skip { blank | BlockComment | LineComment | Continuation | continuedLineEnd }
+
+@tokens {
+  blank { $[ \t\r\u{b}\u{c}\u{feff}]+ }
+
+  // Rexx allows blanks inside an operator, as in `a \ = b`.
+  gap { $[ \t]* }
+
+  negator { $[\\^~¬] }
+
+  NotOp { negator }
+
+  equals[@name=AssignOp] { "=" }
+
+  AssignOp { "=" | "+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "||=" | "|=" | "&=" | "&&=" }
+
+  CompareOp {
+    negator gap ("=" | "<" | ">") |
+    negator gap ("=" gap "=" | "<" gap "<" | ">" gap ">") |
+    "=" (gap "=")? |
+    "<" (gap "<")? (gap "=")? |
+    ">" (gap ">")? (gap "=")? |
+    "<" gap ">" |
+    ">" gap "<"
+  }
+
+  powerOp[@name=ArithOp] { "*" gap "*" }
+  timesOp[@name=ArithOp] { "*" | "/" | "%" | "/" gap "/" }
+  addOp[@name=ArithOp] { "+" | "-" }
+  ConcatOp { "|" gap "|" }
+  andOp[@name=LogicOp] { "&" }
+  orOp[@name=LogicOp] { "|" | "&" gap "&" }
+
+  "(" ")" "," ":"
+}
+
+@detectDelim

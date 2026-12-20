@@ -1,0 +1,49 @@
+# Sources
+
+parse arg a
+parse pull a
+parse linein a
+parse source a
+parse version a
+parse var a b c
+parse upper caseless arg a
+
+==>
+
+Program(ParseInstruction(parse,arg,Template(VariableDefinition)),ParseInstruction(parse,pull,Template(VariableDefinition)),ParseInstruction(parse,linein,Template(VariableDefinition)),ParseInstruction(parse,source,Template(VariableDefinition)),ParseInstruction(parse,version,Template(VariableDefinition)),ParseInstruction(parse,var,VariableName,Template(VariableDefinition,VariableDefinition)),ParseInstruction(parse,upper,caseless,arg,Template(VariableDefinition)))
+
+# PARSE VALUE
+
+parse value WORDS(a) 1 with b c
+parse value with a
+parse value value with with
+
+==>
+
+Program(ParseInstruction(parse,value,BinaryExpression(CallExpression(FunctionName,ArgList("(",VariableName,")")),Number),with,Template(VariableDefinition,VariableDefinition)),ParseInstruction(parse,value,with,Template(VariableDefinition)),ParseInstruction(parse,value,VariableName,with,Template(VariableDefinition)))
+
+# Templates
+
+parse var a b ',' c . "0A"x d
+
+==>
+
+Program(ParseInstruction(parse,var,VariableName,Template(VariableDefinition,String,VariableDefinition,Placeholder,HexString,VariableDefinition)))
+
+# Positions and patterns from variables
+
+parse var a b 5 c +2 d =(e) f -(g) h (i) j
+
+==>
+
+Program(ParseInstruction(parse,var,VariableName,Template(VariableDefinition,PositionPattern(Number),VariableDefinition,PositionPattern(ArithOp,Number),VariableDefinition,PositionPattern(AssignOp,"(",VariableName,")"),VariableDefinition,PositionPattern(ArithOp,"(",VariableName,")"),VariableDefinition,VariablePattern("(",VariableName,")"),VariableDefinition)))
+
+# ARG and PULL
+
+arg a, b c, d
+pull
+pull a .
+
+==>
+
+Program(ArgInstruction(arg,Template(VariableDefinition),",",Template(VariableDefinition,VariableDefinition),",",Template(VariableDefinition)),PullInstruction(pull),PullInstruction(pull,Template(VariableDefinition,Placeholder)))

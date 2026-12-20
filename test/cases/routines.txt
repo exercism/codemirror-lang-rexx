@@ -1,0 +1,44 @@
+# Routines
+
+say Square(2)
+exit
+Square : procedure
+  parse arg n
+return n * n
+Helper: ; return
+
+==>
+
+Program(SayInstruction(say,CallExpression(FunctionName,ArgList("(",Number,")"))),ExitInstruction(exit),Routine(Label(LabelDefinition,":"),ProcedureInstruction(procedure),ParseInstruction(parse,arg,Template(VariableDefinition)),ReturnInstruction(return,BinaryExpression(VariableName,ArithOp,VariableName))),Routine(Label(LabelDefinition,":"),ReturnInstruction(return)))
+
+# PROCEDURE EXPOSE
+
+Foo: procedure expose a b. (names)
+return
+
+==>
+
+Program(Routine(Label(LabelDefinition,":"),ProcedureInstruction(procedure,ExposeList(expose,VariableName,VariableName,"(",VariableName,")")),ReturnInstruction(return)))
+
+# CALL
+
+call Foo
+call Foo 1, , 'a' b
+call 'LINEOUT' , text
+call on error name Handler
+call off halt
+
+==>
+
+Program(CallInstruction(call,LabelName),CallInstruction(call,LabelName,Number,",",",",BinaryExpression(String,VariableName)),CallInstruction(call,String,",",VariableName),CallInstruction(call,on,ConditionName,name,LabelName),CallInstruction(call,off,ConditionName))
+
+# SIGNAL
+
+signal Done
+signal value 'a' || b
+signal on novalue
+signal off syntax
+
+==>
+
+Program(SignalInstruction(signal,LabelName),SignalInstruction(signal,value,BinaryExpression(String,ConcatOp,VariableName)),SignalInstruction(signal,on,ConditionName),SignalInstruction(signal,off,ConditionName))
