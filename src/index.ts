@@ -152,7 +152,7 @@ export const rexxLanguage = LRLanguage.define({
     ],
   }),
   languageData: {
-    commentTokens: { line: "--", block: { open: "/*", close: "*/" } },
+    commentTokens: { block: { open: "/*", close: "*/" } },
     closeBrackets: { brackets: ["(", "'", '"'] },
     indentOnInput: /^\s*(end|then|else|when|otherwise|return|[\w.!?#$@]+\s*:)$/i,
     wordChars: "!?#$@",

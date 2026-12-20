@@ -1,3 +1,4 @@
+import { toggleComment } from "@codemirror/commands";
 import { describe, expect, test } from "bun:test";
 import { EditorState } from "@codemirror/state";
 import {
@@ -208,4 +209,15 @@ return 1`)).toEqual({
   test("doesn't fold a block on one line or without an END", () => {
     expect(foldedLines("do 3; say 1; end\ndo 3\n  say 1")).toEqual({});
   });
+});
+
+test("toggles a comment with /* */", () => {
+  let state = EditorState.create({ doc: "say 1", extensions: [rexx()] });
+  const toggle = () =>
+    toggleComment({ state, dispatch: (transaction) => (state = transaction.state) });
+
+  toggle();
+  expect(state.doc.toString()).toBe("/* say 1 */");
+  toggle();
+  expect(state.doc.toString()).toBe("say 1");
 });
